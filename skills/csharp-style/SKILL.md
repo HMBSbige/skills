@@ -15,7 +15,8 @@ description: Use when writing, editing, reviewing, or refactoring C#/.NET code
 - 新语法只在能让代码更清晰或类型更安全时才用，已经清晰的写法不必为了统一而改
 - 需要从内层循环跳出或继续外层循环时，给外层循环加标签并写 `break outer;` 或 `continue outer;`，不要用 `goto` 或布尔标志
 - 集合表达式需要传比较器或容量时，写成 `[with(comparer), a, b]`；如果左侧已经写出了类型，直接用 `new(comparer)` 更简洁
-- 要把一个已有集合整体传给构造函数时用 `new(source, comparer)`，因为 `[with(comparer), .. source]` 会先建空集合再逐个添加
+- 用已有集合（如 `List<T>`、数组）带比较器建新集合时，写 `new(source, comparer)`：构造函数知道元素个数，能一次分配好容量，而 `[with(comparer), .. source]` 只能边加边扩容
+- 源是 LINQ 查询时，两种写法都只能边加边扩容，性能相同，用 `[with(comparer), .. source]` 即可
 - 给不属于自己的类型补索引访问时，可以在 `extension` 块里声明索引器；但只用于廉价且安全的访问，不要用它把线性查找或 `Unsafe.Add` 这类无检查访问包装成 `x[i]`
 
 ## 多选一的类型
