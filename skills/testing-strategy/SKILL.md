@@ -1,43 +1,28 @@
 ---
 name: testing-strategy
-description: Use when a code change needs a testing approach chosen or revised, or when writing or changing nontrivial tests whose falsifiability, boundary, doubles, or regression value needs review, especially for bug fixes lacking regression coverage, stable APIs suited to test-first work, legacy code needing characterization, prototypes or UI/configuration/integration work needing acceptance-style validation, or repositories with explicit strict TDD rules. Choose from contract stability, available test seams, and risk; for strategy-only requests, recommend evidence without implementing changes; skip trivial edits whose required checks are already obvious.
+description: Use when choosing how to test a nontrivial code change, or when writing, changing, or reviewing nontrivial tests.
 ---
 
 # Testing Strategy
 
-Choose the testing approach that produces useful evidence without turning one methodology into a ritual.
+选择与改动匹配的证据，不把某种方法论当成仪式
 
-## Select the approach
+## 选择证据
 
-- **Bug fix:** Prefer a focused regression test that reproduces the symptom before the fix when practical. For intermittent, environmental, or external failures, use the most reliable controlled reproduction instead.
-- **Stable API or well-defined behavior:** When an executable test is the cheapest clear expression of the contract, prefer test-first development at the narrowest stable public boundary. Otherwise implement first and verify afterward.
-- **Legacy or poorly understood code:** Characterize only behavior that should remain stable around the change. Treat current output as a drift baseline, not a correctness oracle; do not lock in a reported or known defect. For a bug fix, assert the intended behavior separately.
-- **Exploratory prototype or unsettled interface:** Allow a time-boxed implementation spike. Before retaining, merging, or shipping it, identify the behavior that is now contractual and add the smallest durable checks; otherwise keep it explicitly non-production or discard it.
-- **UI, visual output, configuration, generated artifacts, migrations, or external integrations:** Use the strongest fitting evidence, such as rendering, screenshots, schema validation, builds, integration environments, logs, or focused manual acceptance. Automate checks that will remain valuable.
-- **Strict TDD repository:** Follow its documented red-green-refactor rules and commands. Do not infer strict TDD from this skill alone.
+- **修 bug**：能做到时，先写会失败的回归测试复现症状再修；偶发或外部故障，用最可靠的受控复现
+- **契约稳定、行为明确**：测试是表达契约最清楚的方式时，在最窄的稳定边界上先写测试
+- **遗留代码**：只为改动必须保持的行为写特征测试；当前输出只是基线，不代表正确，不要把已知缺陷固化进测试
+- **UI、配置、脚本、生成物、集成**：实际执行或渲染后检查结果，不匹配源码文本；只把长期有用的检查自动化
 
-## Apply the strategy
+先跑最相关的检查，再按耦合和风险往外扩大；只在仓库规定或发布风险要求时跑全量测试
 
-1. Identify the observable behavior, risk, stable test seam, and existing repository commands.
-2. Establish the pre-change signal appropriate to the selected strategy: a failing regression, a test-first example, a characterization baseline, or an acceptance criterion.
-3. When implementation is requested and authorized, implement the smallest coherent change. Keep unrelated cleanup outside the behavior-changing step.
-4. For implementation work, run the focused check, then expand to related module or integration checks in proportion to coupling and risk.
+## 让测试有用
 
-For strategy-only or review requests, do not implement changes. Return the recommended approach, evidence, scope, and any validation that would remain before completion.
-
-When implementation already exists in a dirty worktree, preserve it and apply the selected strategy to the current change. Add a regression or characterization test only when it is the fitting durable signal; otherwise use the selected acceptance, rendering, integration, configuration, or controlled-reproduction evidence. If proving the historical failure is valuable, use an isolated base revision or another non-destructive method; otherwise state that the pre-fix failure was not independently demonstrated.
-
-## Keep tests useful
-
-- Before retaining a test, name a realistic production defect it would catch. If none can be named, redesign or remove it. For high-risk behavior, confirm falsifiability with a pre-fix run, targeted revert, or mutation that fails for the intended reason when practical.
-- Test externally observable behavior at stable boundaries; do not impose one test per method.
-- Test behavior, not source presence or change alone. Exact text is a valid assertion only when it is part of the external contract; otherwise execute the script, configuration, generated artifact, or agent-facing instruction and assert outputs, side effects, schema, exit status, or consumer behavior. Do not assert constants or private structure merely to detect edits.
-- Test this code's boundary contract, not the framework's mechanics. Characterize an upstream assumption only when the implementation materially depends on it.
-- Use real collaborators when inexpensive and deterministic. Use narrow doubles at slow, nondeterministic, destructive, or external boundaries.
-- Avoid assertions that only prove mock choreography or private implementation details.
-- Reuse existing test frameworks and seams. Do not add a new framework, harness, public API, or dependency-injection layer solely to test one change unless recurring risk justifies its maintenance.
-- Derive expected outcomes from requirements, a real reproduction, a specification, or an independent oracle rather than the implementation under test. Review snapshots instead of accepting updates mechanically.
-- Do not absorb unrelated baseline failures, warnings, or test debt into the task. Report them separately unless they block trustworthy validation.
-- Do not default to the full repository suite when focused and relevant module checks are sufficient. Run broader gates when repository policy, shared infrastructure, coupling, or release risk warrants them.
-
-At completion, bind each material claim to evidence from the current relevant state, reuse current evidence when that state is unchanged, and state which checks were not run. Use `verification-before-completion` when it is available; otherwise apply these rules directly.
+- 能说出一个它会抓到的真实缺陷，才保留这个测试；高风险修复要确认去掉修复后测试会失败
+- 在被测单元的稳定边界上断言可观察行为，不断言私有结构、mock 调用顺序或框架机制
+- 与实现耦合的测试妨碍重构时，先改写成测行为，再删除原测试
+- 期望值来自需求、复现或规范，不从被测实现推出；快照变化要审阅，不直接接受
+- 真实依赖便宜且确定时直接用；在慢、不确定、有破坏性或外部的边界使用窄的测试替身
+- 控制时间、随机数和共享状态；等待条件成立，不用固定延时
+- 只有数据不同的近似重复测试改成参数化
+- 复用已有的测试框架和测试入口；不为测一处改动新加基础设施或公开 API
